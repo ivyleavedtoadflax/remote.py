@@ -343,7 +343,7 @@ RemotePy requires specific AWS IAM permissions to function. Below are the permis
 
 ### Complete IAM Policy
 
-This policy includes all permissions needed for the full remote.py tool:
+This policy includes all permissions needed for everyday use of the full remote.py tool:
 
 ```json
 {
@@ -426,15 +426,17 @@ This policy includes all permissions needed for the full remote.py tool:
         {
             "Sid": "SchedulerRole",
             "Effect": "Allow",
-            "Action": [
-                "iam:GetRole",
-                "iam:CreateRole",
-                "iam:PutRolePolicy",
-                "iam:DeleteRolePolicy",
-                "iam:DeleteRole",
-                "iam:PassRole"
-            ],
+            "Action": "iam:GetRole",
             "Resource": "arn:aws:iam::*:role/remotepy-scheduler-role"
+        },
+        {
+            "Sid": "PassSchedulerRole",
+            "Effect": "Allow",
+            "Action": "iam:PassRole",
+            "Resource": "arn:aws:iam::*:role/remotepy-scheduler-role",
+            "Condition": {
+                "StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}
+            }
         },
         {
             "Sid": "ECSManagement",
@@ -476,6 +478,8 @@ This policy includes all permissions needed for the full remote.py tool:
     ]
 }
 ```
+
+The first schedule in an account creates the `remotepy-scheduler-role` IAM role, and `remote schedule cleanup-role` deletes it. The policy above leaves out the permissions for both, because anyone who can create a role and write its policy can give themselves admin access. Have an administrator create the first schedule and run any cleanup. They also need `iam:CreateRole`, `iam:PutRolePolicy`, `iam:DeleteRolePolicy` and `iam:DeleteRole`.
 
 ### Permissions by Feature
 
