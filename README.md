@@ -12,9 +12,11 @@ A Python CLI tool for managing AWS resources with a focus on EC2 instances. This
 - **Remote Execution**: Run commands on remote instances via SSH
 - **File Transfer**: Copy and sync files to/from instances using rsync
 - **Security Group Management**: Add/remove IP addresses from instance security groups
-- **AMI Operations**: Create AMIs and launch instances from images
+- **AMI Operations**: Create AMIs and launch templates, and launch instances from them
 - **ECS Support**: Manage ECS clusters and services, including scaling operations
 - **Volume & Snapshot Management**: List, resize, and manage EBS volumes and snapshots
+- **Scheduling**: Start and stop instances at set times
+- **Resource Listing**: Find resources left behind by old instances
 - **Usage Tracking**: Track cumulative instance costs and runtime statistics
 - **Smart Configuration**: Simple config file with sensible defaults
 - **Comprehensive Error Handling**: User-friendly error messages for common AWS issues
@@ -100,6 +102,12 @@ Connect with port forwarding and verbose output:
 
 ```bash
 remote instance connect -p 1234:localhost:1234 -v
+```
+
+Connect through AWS Systems Manager Session Manager instead of SSH:
+
+```bash
+remote instance connect --connection ssm
 ```
 
 Stop the instance:
@@ -218,6 +226,26 @@ remote instance auto-shutdown disable --instance-id i-0123456789abcdef0
 
 **Note**: Auto-shutdown uses AWS CloudWatch alarms to stop instances when CPU falls below the threshold for the specified duration. Stopped instances can be started again later. When you terminate an instance using `remote instance terminate`, the associated auto-shutdown alarm is automatically cleaned up.
 
+### Scheduled Start and Stop
+
+Start and stop an instance at set times, using EventBridge Scheduler:
+
+```bash
+# Start at 09:00 and stop at 18:00, Monday to Friday
+remote schedule wake my-instance --time 09:00 --days mon-fri
+remote schedule sleep my-instance --time 18:00 --days mon-fri
+
+# Start once, tomorrow
+remote schedule wake my-instance --time 07:00 --at tomorrow
+
+# Show schedules for one instance, or all of them
+remote schedule status my-instance
+remote schedule list
+
+# Remove an instance's schedules
+remote schedule clear my-instance
+```
+
 ### Usage Statistics
 
 Track instance usage and costs:
@@ -247,10 +275,11 @@ Create an AMI from an instance:
 remote ami create my-instance
 ```
 
-Launch an instance from an AMI:
+Create a launch template from an AMI, then launch an instance from it:
 
 ```bash
-remote ami launch
+remote ami create-template my-template --ami ami-12345678 --instance-type t3.small --key-name my-key
+remote instance launch --name my-instance --launch-template my-template
 ```
 
 ### ECS Management
@@ -264,7 +293,7 @@ remote ecs list-clusters
 Scale ECS services:
 
 ```bash
-remote ecs scale-service my-cluster my-service 3
+remote ecs scale my-cluster my-service --count 3
 ```
 
 ### Finding Leftover Resources
@@ -510,6 +539,8 @@ This policy includes all permissions needed for everyday use of the full remote.
 
 The first schedule in an account creates the `remotepy-scheduler-role` IAM role, and `remote schedule cleanup-role` deletes it. The policy above leaves out the permissions for both, because anyone who can create a role and write its policy can give themselves admin access. Have an administrator create the first schedule and run any cleanup. They also need `iam:CreateRole`, `iam:PutRolePolicy`, `iam:DeleteRolePolicy` and `iam:DeleteRole`.
 
+Connecting through Session Manager (`--connection ssm`) also needs `ssm:StartSession`. It is left out of the policy above because it opens a shell on any instance it covers, so limit it to the instances you need.
+
 ### Permissions by Feature
 
 | Feature | Commands | Required Permissions |
@@ -524,6 +555,7 @@ The first schedule in an account creates the `remotepy-scheduler-role` IAM role,
 | **Security Groups** | `sg add`, `sg remove`, `sg list`, `sg groups`, `sg detach` | EC2: DescribeInstances, DescribeSecurityGroups, CreateSecurityGroup, CreateTags, DeleteSecurityGroup, AuthorizeSecurityGroupIngress, RevokeSecurityGroupIngress, ModifyInstanceAttribute |
 | **ECS** | `ecs list-services`, `ecs scale` | ECS: ListClusters, ListServices, UpdateService |
 | **Auto-Shutdown** | `auto-shutdown enable/disable/status` | CloudWatch: PutMetricAlarm, DeleteAlarms, DescribeAlarms |
+| **Scheduling** | `schedule wake/sleep/status/list/clear` | Scheduler: CreateSchedule, UpdateSchedule, GetSchedule, DeleteSchedule, ListSchedules; IAM: GetRole, PassRole |
 | **Cost Tracking** | `--cost` flag | Pricing: GetProducts, SSM: GetParameter |
 
 ### Minimal Policy (Instance Management Only)
@@ -550,7 +582,7 @@ For users who only need basic instance management:
 
 ## Development
 
-This project uses [uv](https://docs.astral.sh/uv/) for dependency management and requires Python 3.12+.
+This project uses [uv](https://docs.astral.sh/uv/) for dependency management and requires Python 3.10+.
 
 ### Setup
 
@@ -586,7 +618,7 @@ uv build
 
 ### Testing
 
-The project includes a comprehensive test suite with 780+ tests achieving high coverage:
+The project includes a comprehensive test suite with high coverage:
 
 #### Running Tests
 ```bash
@@ -626,7 +658,7 @@ Contributions are welcome! Please ensure:
 1. All tests pass: `uv run pytest`
 2. Code is formatted: `uv run ruff format .`
 3. Linting passes: `uv run ruff check .`
-4. Type checking passes: `uv run mypy .` (if mypy is installed)
+4. Type checking passes: `uv run mypy remote/`
 
 ### CI/CD
 
