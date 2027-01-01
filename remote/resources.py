@@ -1,8 +1,9 @@
 """List AWS resources that remote may have created, or that relate to an instance.
 
-Only security groups, alarms and schedules carry a remotepy marker. Instances, volumes,
-snapshots, AMIs, launch templates and Elastic IPs don't, so every one the account owns is listed
-and the "Why" column says how sure the link is.
+remote marks most of what it creates, but not the volumes of instances it launches, and older
+versions marked only security groups, alarms and schedules. So every instance, volume, snapshot,
+AMI, launch template and Elastic IP the account owns is listed, and the "Why" column says how
+sure the link is.
 """
 
 import re
@@ -23,6 +24,7 @@ from remote.utils import (
     get_status_style,
     handle_aws_errors,
     handle_cli_errors,
+    is_managed_by_remote,
     print_info,
     print_warning,
     styled_column,
@@ -66,9 +68,25 @@ def _marked(instance_id: str | None, instances: dict[str, Resource]) -> tuple[st
     return instance, f"{CREATED}, instance gone" if gone else CREATED
 
 
+def _credit(resource: Resource, link: tuple[str, str]) -> tuple[str, str]:
+    """Return the link, saying remote created the resource if its tags show that."""
+    instance, why = link
+    if not is_managed_by_remote(resource):
+        return link
+    if why.startswith(POSSIBLE):
+        return instance, why.replace(POSSIBLE, CREATED, 1)
+    return instance, f"{CREATED}, {why}"
+
+
 def _instance_rows(instances: dict[str, Resource]) -> list[Row]:
     return [
-        ["Instance", iid, _name(i), i["State"]["Name"], *_link(iid, instances, POSSIBLE)]
+        [
+            "Instance",
+            iid,
+            _name(i),
+            i["State"]["Name"],
+            *_credit(i, _link(iid, instances, POSSIBLE)),
+        ]
         for iid, i in instances.items()
     ]
 
@@ -100,7 +118,15 @@ def _snapshot_rows(
     for snapshot in snapshots:
         instance_id = attached.get(snapshot.get("VolumeId", "")) or _source_instance(snapshot)
         link = _link(instance_id, instances, "snapshot of its volume")
-        rows.append(["Snapshot", snapshot["SnapshotId"], _name(snapshot), snapshot["State"], *link])
+        rows.append(
+            [
+                "Snapshot",
+                snapshot["SnapshotId"],
+                _name(snapshot),
+                snapshot["State"],
+                *_credit(snapshot, link),
+            ]
+        )
     return rows
 
 
@@ -113,7 +139,9 @@ def _image_rows(images: list[Resource], instances: dict[str, Resource]) -> list[
             if user
             else _link(image.get("SourceInstanceId"), instances, "image of it")
         )
-        rows.append(["AMI", image["ImageId"], image.get("Name", "-"), image["State"], *link])
+        rows.append(
+            ["AMI", image["ImageId"], image.get("Name", "-"), image["State"], *_credit(image, link)]
+        )
     return rows
 
 
@@ -127,7 +155,15 @@ def _template_rows(templates: list[Resource], instances: dict[str, Resource]) ->
     for template in templates:
         template_id = template["LaunchTemplateId"]
         link = _link(used_by.get(template_id), instances, "launched it")
-        rows.append(["Launch template", template_id, template["LaunchTemplateName"], "-", *link])
+        rows.append(
+            [
+                "Launch template",
+                template_id,
+                template["LaunchTemplateName"],
+                "-",
+                *_credit(template, link),
+            ]
+        )
     return rows
 
 
@@ -148,8 +184,7 @@ def _security_group_rows(groups: list[Resource], instances: dict[str, Resource])
             for iid, i in instances.items()
             if group_id in _group_ids(i)
         ]
-        tags = extract_tags_dict(group.get("Tags"))
-        marked = tags.get("ManagedBy") == "remotepy" or name.startswith(MARKER_PREFIX)
+        marked = is_managed_by_remote(group) or name.startswith(MARKER_PREFIX)
         if not (marked or users):
             continue
         why = CREATED if marked else "attached"
@@ -201,7 +236,7 @@ def resources() -> None:
     resource is linked:
 
     - "created by remote": carries a remotepy name or tag
-    - "possible": you own it, but nothing records which tool created it
+    - "possible": you own it, but nothing records that remote created it
     - "instance gone": its instance no longer exists
     - anything else: how it relates to the instance shown
 

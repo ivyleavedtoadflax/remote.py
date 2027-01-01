@@ -16,6 +16,7 @@ from remote.utils import (
     print_success,
     print_warning,
     styled_column,
+    tag_specification,
 )
 from remote.validation import validate_aws_response_structure, validate_volume_id
 
@@ -114,12 +115,7 @@ def create(
             snapshot = get_ec2_client().create_snapshot(
                 VolumeId=volume_id,
                 Description=description,
-                TagSpecifications=[
-                    {
-                        "ResourceType": "snapshot",
-                        "Tags": [{"Key": "Name", "Value": name}],
-                    }
-                ],
+                TagSpecifications=[tag_specification("snapshot", name)],
             )
             validate_aws_response_structure(snapshot, ["SnapshotId"], "create_snapshot")
         print_success(f"Snapshot {snapshot['SnapshotId']} created")
@@ -176,12 +172,7 @@ def create(
                     snapshot = get_ec2_client().create_snapshot(
                         VolumeId=vid,
                         Description=description,
-                        TagSpecifications=[
-                            {
-                                "ResourceType": "snapshot",
-                                "Tags": [{"Key": "Name", "Value": snap_name}],
-                            }
-                        ],
+                        TagSpecifications=[tag_specification("snapshot", snap_name)],
                     )
                     validate_aws_response_structure(snapshot, ["SnapshotId"], "create_snapshot")
                 print_success(f"Snapshot {snapshot['SnapshotId']} created from {vid}{dev_info}")

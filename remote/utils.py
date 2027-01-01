@@ -37,6 +37,8 @@ if TYPE_CHECKING:
 
     from mypy_boto3_cloudwatch.client import CloudWatchClient
     from mypy_boto3_ec2.client import EC2Client
+    from mypy_boto3_ec2.literals import ResourceTypeType
+    from mypy_boto3_ec2.type_defs import TagSpecificationTypeDef, TagTypeDef
     from mypy_boto3_iam.client import IAMClient
     from mypy_boto3_scheduler.client import EventBridgeSchedulerClient
     from mypy_boto3_sts.client import STSClient
@@ -46,6 +48,8 @@ P = ParamSpec("P")
 R = TypeVar("R")
 
 console = Console(force_terminal=True)
+
+MANAGED_BY_TAG: "TagTypeDef" = {"Key": "ManagedBy", "Value": "remotepy"}
 
 
 def print_error(message: str) -> None:
@@ -594,6 +598,30 @@ def create_table(
     for row in rows:
         table.add_row(*row)
     return table
+
+
+def tag_specification(resource_type: "ResourceTypeType", name: str) -> "TagSpecificationTypeDef":
+    """Build the tags for a resource remote creates: its name, and a marker saying remote made it.
+
+    `remote resources` relies on the marker to tell remote's resources from others.
+
+    Args:
+        resource_type: AWS resource type, e.g. "instance" or "snapshot"
+        name: Value for the Name tag
+
+    Returns:
+        One entry for the TagSpecifications parameter of an EC2 create call
+    """
+    return {
+        "ResourceType": resource_type,
+        "Tags": [{"Key": "Name", "Value": name}, MANAGED_BY_TAG],
+    }
+
+
+def is_managed_by_remote(resource: dict[str, Any]) -> bool:
+    """Return True if the resource carries the marker added by tag_specification()."""
+    tags = extract_tags_dict(resource.get("Tags"))
+    return tags.get(MANAGED_BY_TAG["Key"]) == MANAGED_BY_TAG["Value"]
 
 
 def extract_tags_dict(tags_list: list[Any] | None) -> dict[str, str]:
