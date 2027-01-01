@@ -1,7 +1,7 @@
 """List AWS resources that remote may have created, or that relate to an instance.
 
 Only security groups, alarms and schedules carry a remotepy marker. Instances, volumes,
-snapshots, AMIs and launch templates don't, so every one the account owns is listed
+snapshots, AMIs, launch templates and Elastic IPs don't, so every one the account owns is listed
 and the "Why" column says how sure the link is.
 """
 
@@ -73,11 +73,15 @@ def _instance_rows(instances: dict[str, Resource]) -> list[Row]:
     ]
 
 
+def _attached_instance(volume: Resource) -> str | None:
+    """Return the attached instance's ID, which AWS omits for volumes its services manage."""
+    return next((a["InstanceId"] for a in volume.get("Attachments", []) if "InstanceId" in a), None)
+
+
 def _volume_rows(volumes: list[Resource], instances: dict[str, Resource]) -> list[Row]:
     rows = []
     for volume in volumes:
-        attached_to = next((a["InstanceId"] for a in volume.get("Attachments", [])), None)
-        link = _link(attached_to, instances, "attached")
+        link = _link(_attached_instance(volume), instances, "attached")
         rows.append(["Volume", volume["VolumeId"], _name(volume), volume["State"], *link])
     return rows
 
@@ -91,10 +95,10 @@ def _source_instance(snapshot: Resource) -> str | None:
 def _snapshot_rows(
     snapshots: list[Resource], volumes: list[Resource], instances: dict[str, Resource]
 ) -> list[Row]:
-    attached = {v["VolumeId"]: a["InstanceId"] for v in volumes for a in v.get("Attachments", [])}
+    attached = {v["VolumeId"]: _attached_instance(v) for v in volumes}
     rows = []
     for snapshot in snapshots:
-        instance_id = attached.get(snapshot.get("VolumeId")) or _source_instance(snapshot)
+        instance_id = attached.get(snapshot.get("VolumeId", "")) or _source_instance(snapshot)
         link = _link(instance_id, instances, "snapshot of its volume")
         rows.append(["Snapshot", snapshot["SnapshotId"], _name(snapshot), snapshot["State"], *link])
     return rows
@@ -127,6 +131,14 @@ def _template_rows(templates: list[Resource], instances: dict[str, Resource]) ->
     return rows
 
 
+def _group_ids(instance: Resource) -> set[str]:
+    """Return the security groups on every network interface, not just the primary one."""
+    groups = list(instance.get("SecurityGroups", []))
+    for interface in instance.get("NetworkInterfaces", []):
+        groups.extend(interface.get("Groups", []))
+    return {group["GroupId"] for group in groups}
+
+
 def _security_group_rows(groups: list[Resource], instances: dict[str, Resource]) -> list[Row]:
     rows = []
     for group in groups:
@@ -134,7 +146,7 @@ def _security_group_rows(groups: list[Resource], instances: dict[str, Resource])
         users = [
             _link(iid, instances, "")[0]
             for iid, i in instances.items()
-            if any(sg["GroupId"] == group_id for sg in i.get("SecurityGroups", []))
+            if group_id in _group_ids(i)
         ]
         tags = extract_tags_dict(group.get("Tags"))
         marked = tags.get("ManagedBy") == "remotepy" or name.startswith(MARKER_PREFIX)
@@ -142,7 +154,7 @@ def _security_group_rows(groups: list[Resource], instances: dict[str, Resource])
             continue
         why = CREATED if marked else "attached"
         if not users:
-            why += ", not attached"
+            why += ", not on an instance"
         rows.append(["Security group", group_id, name, "-", ", ".join(users) or "-", why])
     return rows
 
@@ -150,9 +162,8 @@ def _security_group_rows(groups: list[Resource], instances: dict[str, Resource])
 def _address_rows(addresses: list[Resource], instances: dict[str, Resource]) -> list[Row]:
     return [
         ["Elastic IP", a.get("AllocationId", "-"), a["PublicIp"], "-"]
-        + list(_link(a["InstanceId"], instances, "attached"))
+        + list(_link(a.get("InstanceId"), instances, "attached"))
         for a in addresses
-        if a.get("InstanceId") in instances
     ]
 
 

@@ -407,10 +407,34 @@ This policy includes all permissions needed for the full remote.py tool:
             "Sid": "ResourceListing",
             "Effect": "Allow",
             "Action": [
-                "ec2:DescribeAddresses",
+                "ec2:DescribeAddresses"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "Schedules",
+            "Effect": "Allow",
+            "Action": [
+                "scheduler:CreateSchedule",
+                "scheduler:UpdateSchedule",
+                "scheduler:GetSchedule",
+                "scheduler:DeleteSchedule",
                 "scheduler:ListSchedules"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "SchedulerRole",
+            "Effect": "Allow",
+            "Action": [
+                "iam:GetRole",
+                "iam:CreateRole",
+                "iam:PutRolePolicy",
+                "iam:DeleteRolePolicy",
+                "iam:DeleteRole",
+                "iam:PassRole"
+            ],
+            "Resource": "arn:aws:iam::*:role/remotepy-scheduler-role"
         },
         {
             "Sid": "ECSManagement",

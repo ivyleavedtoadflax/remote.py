@@ -159,6 +159,7 @@ def test_links_resources_to_live_instance(aws, live_instance):
         "lt-used": ["web", "launched it"],
         "sg-attached": ["web", "attached"],
         "eipalloc-1": ["web", "attached"],
+        "eipalloc-2": ["-", "possible"],
         "my-alarm": ["web", "monitors it"],
         f"remotepy-wake-{LIVE}": ["web", "created by remote"],
     }
@@ -215,12 +216,37 @@ def test_lists_leftovers_without_a_live_instance(aws):
         "snap-1": ["-", "possible"],
         "snap-2": [GONE, "possible, instance gone"],
         "ami-1": [GONE, "possible, instance gone"],
-        "sg-tagged": ["-", "created by remote, not attached"],
-        "sg-named": ["-", "created by remote, not attached"],
+        "sg-tagged": ["-", "created by remote, not on an instance"],
+        "sg-named": ["-", "created by remote, not on an instance"],
         f"remotepy-autoterminate-{GONE}": [GONE, "created by remote, instance gone"],
         f"remotepy-sleep-{GONE}": [GONE, "created by remote, instance gone"],
         "remotepy-odd": ["-", "created by remote"],
     }
+
+
+def test_volume_managed_by_an_aws_service_has_no_instance(aws):
+    """AWS omits InstanceId for these, e.g. a volume on an ECS Fargate task."""
+    aws.pages["describe_volumes"] = [
+        {"Volumes": [{"VolumeId": "vol-1", "State": "in-use", "Attachments": [{}]}]}
+    ]
+    aws.pages["describe_snapshots"] = [
+        {"Snapshots": [{"SnapshotId": "snap-1", "State": "completed", "VolumeId": "vol-1"}]}
+    ]
+
+    _, rows = run()
+
+    assert rows == {"vol-1": ["-", "possible"], "snap-1": ["-", "possible"]}
+
+
+def test_security_group_on_secondary_interface_counts_as_attached(aws, live_instance):
+    live_instance["NetworkInterfaces"] = [{"Groups": [{"GroupId": "sg-second"}]}]
+    aws.pages["describe_security_groups"] = [
+        {"SecurityGroups": [{"GroupId": "sg-second", "GroupName": "remotepy-web"}]}
+    ]
+
+    _, rows = run()
+
+    assert rows["sg-second"] == ["web", "created by remote"]
 
 
 def test_markup_in_names_is_printed_literally(aws, live_instance):
