@@ -400,10 +400,20 @@ This policy includes all permissions needed for everyday use of the full remote.
             "Effect": "Allow",
             "Action": [
                 "ec2:DescribeSecurityGroups",
+                "ec2:CreateSecurityGroup",
                 "ec2:AuthorizeSecurityGroupIngress",
                 "ec2:RevokeSecurityGroupIngress"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "DeleteOwnSecurityGroups",
+            "Effect": "Allow",
+            "Action": "ec2:DeleteSecurityGroup",
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": {"aws:ResourceTag/ManagedBy": "remotepy"}
+            }
         },
         {
             "Sid": "TagOnCreate",
@@ -511,7 +521,7 @@ The first schedule in an account creates the `remotepy-scheduler-role` IAM role,
 | **Snapshots** | `snapshot create`, `snapshot list` | EC2: CreateSnapshot, CreateTags, DescribeSnapshots, DescribeVolumes |
 | **Resource Listing** | `resources` | EC2: DescribeInstances, DescribeVolumes, DescribeSnapshots, DescribeImages, DescribeLaunchTemplates, DescribeSecurityGroups, DescribeAddresses; CloudWatch: DescribeAlarms; Scheduler: ListSchedules |
 | **AMIs** | `ami create`, `ami list` | EC2: CreateImage, CreateTags, DescribeImages |
-| **Security Groups** | `sg show`, `sg allow`, `sg revoke` | EC2: DescribeSecurityGroups, AuthorizeSecurityGroupIngress, RevokeSecurityGroupIngress |
+| **Security Groups** | `sg add`, `sg remove`, `sg list`, `sg groups`, `sg detach` | EC2: DescribeInstances, DescribeSecurityGroups, CreateSecurityGroup, CreateTags, DeleteSecurityGroup, AuthorizeSecurityGroupIngress, RevokeSecurityGroupIngress, ModifyInstanceAttribute |
 | **ECS** | `ecs list-services`, `ecs scale` | ECS: ListClusters, ListServices, UpdateService |
 | **Auto-Shutdown** | `auto-shutdown enable/disable/status` | CloudWatch: PutMetricAlarm, DeleteAlarms, DescribeAlarms |
 | **Cost Tracking** | `--cost` flag | Pricing: GetProducts, SSM: GetParameter |
