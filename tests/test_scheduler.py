@@ -445,6 +445,22 @@ class TestListSchedules:
         assert len(result) == 3
         mock_scheduler.return_value.list_schedules.assert_called_once_with(NamePrefix="remotepy-")
 
+    def test_should_read_every_page(self, mocker):
+        """Should follow NextToken until the last page."""
+        from remote.scheduler import list_schedules
+
+        client = mocker.patch("remote.scheduler.get_scheduler_client").return_value
+        client.list_schedules.side_effect = [
+            {"Schedules": [{"Name": "remotepy-wake-i-123"}], "NextToken": "page2"},
+            {"Schedules": [{"Name": "remotepy-wake-i-456"}]},
+        ]
+
+        assert [s["Name"] for s in list_schedules()] == [
+            "remotepy-wake-i-123",
+            "remotepy-wake-i-456",
+        ]
+        client.list_schedules.assert_called_with(NamePrefix="remotepy-", NextToken="page2")
+
     def test_should_return_empty_list_if_none_exist(self, mocker):
         """Should return empty list when no schedules exist."""
         from remote.scheduler import list_schedules

@@ -45,6 +45,7 @@ RemotePy is a modular CLI tool for AWS resource management built with Typer and 
 - **`ecs.py`**: ECS cluster and service management, scaling operations
 - **`volume.py`**: EBS volume listing and management
 - **`snapshot.py`**: EBS snapshot creation and listing
+- **`resources.py`**: Read-only listing of resources remote may have created or that relate to instances
 - **`config.py`**: User configuration management (`~/.config/remote.py/config.ini`)
 - **`utils.py`**: Shared AWS operations, boto3 client management, formatting utilities
 - **`exceptions.py`**: Custom exception hierarchy for better error handling

@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Resource listing**: `remote resources` lists everything in the current region that remote may have created, or that relates to an existing instance, including leftovers whose instance is gone
+
+### Fixed
+- Schedule listing and deletion now read every page of results, not just the first
+
 ## [1.6.0] - 2026-04-12
 
 ### Added

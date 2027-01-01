@@ -267,6 +267,20 @@ Scale ECS services:
 remote ecs scale-service my-cluster my-service 3
 ```
 
+### Finding Leftover Resources
+
+List everything in the current region that remote may have created, or that relates to an existing instance:
+
+```bash
+remote resources
+```
+
+This covers instances, volumes, snapshots, AMIs, launch templates, security groups, Elastic IPs, alarms and schedules. It changes nothing.
+
+Only security groups, alarms and schedules are marked as created by remote. For the other types, every one you own is listed, and the `Why` column says `possible` when nothing links it to an existing instance. `instance gone` marks likely leftovers.
+
+If a resource type can't be checked, for example because a permission is missing, the command says so and exits with code 1.
+
 ### Volume and Snapshot Management
 
 List EBS volumes:
@@ -390,6 +404,15 @@ This policy includes all permissions needed for the full remote.py tool:
             "Resource": "*"
         },
         {
+            "Sid": "ResourceListing",
+            "Effect": "Allow",
+            "Action": [
+                "ec2:DescribeAddresses",
+                "scheduler:ListSchedules"
+            ],
+            "Resource": "*"
+        },
+        {
             "Sid": "ECSManagement",
             "Effect": "Allow",
             "Action": [
@@ -439,6 +462,7 @@ This policy includes all permissions needed for the full remote.py tool:
 | **SSH/Connect** | `connect`, `exec`, `copy`, `sync`, `forward` | EC2: DescribeInstances (to get IP) |
 | **Volumes** | `volume list`, `volume resize` | EC2: DescribeVolumes, ModifyVolume |
 | **Snapshots** | `snapshot create`, `snapshot list` | EC2: CreateSnapshot, DescribeSnapshots, DescribeVolumes |
+| **Resource Listing** | `resources` | EC2: DescribeInstances, DescribeVolumes, DescribeSnapshots, DescribeImages, DescribeLaunchTemplates, DescribeSecurityGroups, DescribeAddresses; CloudWatch: DescribeAlarms; Scheduler: ListSchedules |
 | **AMIs** | `ami create`, `ami list` | EC2: CreateImage, DescribeImages |
 | **Security Groups** | `sg show`, `sg allow`, `sg revoke` | EC2: DescribeSecurityGroups, AuthorizeSecurityGroupIngress, RevokeSecurityGroupIngress |
 | **ECS** | `ecs list-services`, `ecs scale` | ECS: ListClusters, ListServices, UpdateService |
