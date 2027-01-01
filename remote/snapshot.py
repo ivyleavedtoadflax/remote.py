@@ -34,7 +34,7 @@ def _get_device_name(volume: dict, instance_id: str) -> str:
     """
     for attachment in volume.get("Attachments", []):
         if attachment.get("InstanceId") == instance_id:
-            return attachment.get("Device", "")
+            return str(attachment.get("Device", ""))
     return ""
 
 

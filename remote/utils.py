@@ -985,7 +985,7 @@ def get_volumes_for_instance(instance_id: str) -> list[dict[str, Any]]:
             Filters=[{"Name": "attachment.instance-id", "Values": [instance_id]}]
         )
         validate_aws_response_structure(response, ["Volumes"], "describe_volumes")
-        return list(response["Volumes"])
+        return cast(list[dict[str, Any]], response["Volumes"])
 
 
 def get_volume_ids(instance_id: str) -> list[str]:

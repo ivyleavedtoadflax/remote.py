@@ -267,6 +267,20 @@ Scale ECS services:
 remote ecs scale-service my-cluster my-service 3
 ```
 
+### Finding Leftover Resources
+
+List everything in the current region that remote may have created, or that relates to an existing instance:
+
+```bash
+remote resources
+```
+
+This covers instances, volumes, snapshots, AMIs, launch templates, security groups, Elastic IPs, alarms and schedules. It changes nothing.
+
+Only security groups, alarms and schedules are marked as created by remote. For the other types, every one you own is listed, and the `Why` column says `possible` when nothing links it to an existing instance. `instance gone` marks likely leftovers.
+
+If a resource type can't be checked, for example because a permission is missing, the command says so and exits with code 1.
+
 ### Volume and Snapshot Management
 
 List EBS volumes:
@@ -329,7 +343,7 @@ RemotePy requires specific AWS IAM permissions to function. Below are the permis
 
 ### Complete IAM Policy
 
-This policy includes all permissions needed for the full remote.py tool:
+This policy includes all permissions needed for everyday use of the full remote.py tool:
 
 ```json
 {
@@ -390,6 +404,41 @@ This policy includes all permissions needed for the full remote.py tool:
             "Resource": "*"
         },
         {
+            "Sid": "ResourceListing",
+            "Effect": "Allow",
+            "Action": [
+                "ec2:DescribeAddresses"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "Schedules",
+            "Effect": "Allow",
+            "Action": [
+                "scheduler:CreateSchedule",
+                "scheduler:UpdateSchedule",
+                "scheduler:GetSchedule",
+                "scheduler:DeleteSchedule",
+                "scheduler:ListSchedules"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "SchedulerRole",
+            "Effect": "Allow",
+            "Action": "iam:GetRole",
+            "Resource": "arn:aws:iam::*:role/remotepy-scheduler-role"
+        },
+        {
+            "Sid": "PassSchedulerRole",
+            "Effect": "Allow",
+            "Action": "iam:PassRole",
+            "Resource": "arn:aws:iam::*:role/remotepy-scheduler-role",
+            "Condition": {
+                "StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}
+            }
+        },
+        {
             "Sid": "ECSManagement",
             "Effect": "Allow",
             "Action": [
@@ -430,6 +479,8 @@ This policy includes all permissions needed for the full remote.py tool:
 }
 ```
 
+The first schedule in an account creates the `remotepy-scheduler-role` IAM role, and `remote schedule cleanup-role` deletes it. The policy above leaves out the permissions for both, because anyone who can create a role and write its policy can give themselves admin access. Have an administrator create the first schedule and run any cleanup. They also need `iam:CreateRole`, `iam:PutRolePolicy`, `iam:DeleteRolePolicy` and `iam:DeleteRole`.
+
 ### Permissions by Feature
 
 | Feature | Commands | Required Permissions |
@@ -439,6 +490,7 @@ This policy includes all permissions needed for the full remote.py tool:
 | **SSH/Connect** | `connect`, `exec`, `copy`, `sync`, `forward` | EC2: DescribeInstances (to get IP) |
 | **Volumes** | `volume list`, `volume resize` | EC2: DescribeVolumes, ModifyVolume |
 | **Snapshots** | `snapshot create`, `snapshot list` | EC2: CreateSnapshot, DescribeSnapshots, DescribeVolumes |
+| **Resource Listing** | `resources` | EC2: DescribeInstances, DescribeVolumes, DescribeSnapshots, DescribeImages, DescribeLaunchTemplates, DescribeSecurityGroups, DescribeAddresses; CloudWatch: DescribeAlarms; Scheduler: ListSchedules |
 | **AMIs** | `ami create`, `ami list` | EC2: CreateImage, DescribeImages |
 | **Security Groups** | `sg show`, `sg allow`, `sg revoke` | EC2: DescribeSecurityGroups, AuthorizeSecurityGroupIngress, RevokeSecurityGroupIngress |
 | **ECS** | `ecs list-services`, `ecs scale` | ECS: ListClusters, ListServices, UpdateService |

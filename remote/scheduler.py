@@ -373,7 +373,11 @@ def list_schedules() -> list[dict[str, Any]]:
 
     try:
         response = scheduler.list_schedules(NamePrefix=SCHEDULE_NAME_PREFIX)
-        return cast(list[dict[str, Any]], response.get("Schedules", []))
+        schedules = list(response.get("Schedules", []))
+        while token := response.get("NextToken"):
+            response = scheduler.list_schedules(NamePrefix=SCHEDULE_NAME_PREFIX, NextToken=token)
+            schedules.extend(response.get("Schedules", []))
+        return cast(list[dict[str, Any]], schedules)
     except ClientError as e:
         raise AWSServiceError(
             service="EventBridge Scheduler",
