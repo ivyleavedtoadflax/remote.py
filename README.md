@@ -277,7 +277,9 @@ remote resources
 
 This covers instances, volumes, snapshots, AMIs, launch templates, security groups, Elastic IPs, alarms and schedules. It changes nothing.
 
-Only security groups, alarms and schedules are marked as created by remote. For the other types, every one you own is listed, and the `Why` column says `possible` when nothing links it to an existing instance. `instance gone` marks likely leftovers.
+remote tags the instances, snapshots, AMIs, launch templates and security groups it creates with `ManagedBy=remotepy`, and names its alarms and schedules `remotepy-*`. These show as `created by remote`.
+
+It doesn't tag the volumes of instances it launches, and versions up to 1.6.0 tagged only security groups. So every instance, volume, snapshot, AMI, launch template and Elastic IP you own is listed, and the `Why` column says `possible` when nothing shows where it came from. `instance gone` marks likely leftovers.
 
 If a resource type can't be checked, for example because a permission is missing, the command says so and exits with code 1.
 
@@ -398,10 +400,37 @@ This policy includes all permissions needed for everyday use of the full remote.
             "Effect": "Allow",
             "Action": [
                 "ec2:DescribeSecurityGroups",
+                "ec2:CreateSecurityGroup",
                 "ec2:AuthorizeSecurityGroupIngress",
                 "ec2:RevokeSecurityGroupIngress"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "DeleteOwnSecurityGroups",
+            "Effect": "Allow",
+            "Action": "ec2:DeleteSecurityGroup",
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": {"aws:ResourceTag/ManagedBy": "remotepy"}
+            }
+        },
+        {
+            "Sid": "TagOnCreate",
+            "Effect": "Allow",
+            "Action": "ec2:CreateTags",
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": {
+                    "ec2:CreateAction": [
+                        "RunInstances",
+                        "CreateSnapshot",
+                        "CreateImage",
+                        "CreateLaunchTemplate",
+                        "CreateSecurityGroup"
+                    ]
+                }
+            }
         },
         {
             "Sid": "ResourceListing",
@@ -486,13 +515,13 @@ The first schedule in an account creates the `remotepy-scheduler-role` IAM role,
 | Feature | Commands | Required Permissions |
 |---------|----------|---------------------|
 | **Instance Management** | `list`, `status`, `start`, `stop`, `terminate`, `type` | EC2: DescribeInstances, DescribeInstanceStatus, StartInstances, StopInstances, TerminateInstances, ModifyInstanceAttribute |
-| **Instance Launch** | `launch` | EC2: RunInstances, DescribeLaunchTemplates, DescribeLaunchTemplateVersions |
+| **Instance Launch** | `launch` | EC2: RunInstances, CreateTags, DescribeLaunchTemplates, DescribeLaunchTemplateVersions |
 | **SSH/Connect** | `connect`, `exec`, `copy`, `sync`, `forward` | EC2: DescribeInstances (to get IP) |
 | **Volumes** | `volume list`, `volume resize` | EC2: DescribeVolumes, ModifyVolume |
-| **Snapshots** | `snapshot create`, `snapshot list` | EC2: CreateSnapshot, DescribeSnapshots, DescribeVolumes |
+| **Snapshots** | `snapshot create`, `snapshot list` | EC2: CreateSnapshot, CreateTags, DescribeSnapshots, DescribeVolumes |
 | **Resource Listing** | `resources` | EC2: DescribeInstances, DescribeVolumes, DescribeSnapshots, DescribeImages, DescribeLaunchTemplates, DescribeSecurityGroups, DescribeAddresses; CloudWatch: DescribeAlarms; Scheduler: ListSchedules |
-| **AMIs** | `ami create`, `ami list` | EC2: CreateImage, DescribeImages |
-| **Security Groups** | `sg show`, `sg allow`, `sg revoke` | EC2: DescribeSecurityGroups, AuthorizeSecurityGroupIngress, RevokeSecurityGroupIngress |
+| **AMIs** | `ami create`, `ami list` | EC2: CreateImage, CreateTags, DescribeImages |
+| **Security Groups** | `sg add`, `sg remove`, `sg list`, `sg groups`, `sg detach` | EC2: DescribeInstances, DescribeSecurityGroups, CreateSecurityGroup, CreateTags, DeleteSecurityGroup, AuthorizeSecurityGroupIngress, RevokeSecurityGroupIngress, ModifyInstanceAttribute |
 | **ECS** | `ecs list-services`, `ecs scale` | ECS: ListClusters, ListServices, UpdateService |
 | **Auto-Shutdown** | `auto-shutdown enable/disable/status` | CloudWatch: PutMetricAlarm, DeleteAlarms, DescribeAlarms |
 | **Cost Tracking** | `--cost` flag | Pricing: GetProducts, SSM: GetParameter |

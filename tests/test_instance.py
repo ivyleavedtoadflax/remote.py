@@ -2961,6 +2961,15 @@ class TestLaunchCommand:
 
         assert result.exit_code == 0
         mock_ec2.return_value.run_instances.assert_called_once()
+        assert mock_ec2.return_value.run_instances.call_args.kwargs["TagSpecifications"] == [
+            {
+                "ResourceType": "instance",
+                "Tags": [
+                    {"Key": "Name", "Value": "test-instance"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
+            }
+        ]
         assert "Instance Launched" in result.stdout
         assert "i-0123456789abcdef0" in result.stdout
 

@@ -249,6 +249,35 @@ def test_security_group_on_secondary_interface_counts_as_attached(aws, live_inst
     assert rows["sg-second"] == ["web", "created by remote"]
 
 
+def test_marked_resources_are_credited_to_remote(aws, live_instance):
+    marker = tags(ManagedBy="remotepy")
+    live_instance["Tags"] = [*tags(Name="web"), *marker]
+    aws.pages["describe_snapshots"] = [
+        {"Snapshots": [{"SnapshotId": "snap-1", "State": "completed", "Tags": marker}]}
+    ]
+    image = {"State": "available", "Tags": marker}
+    aws.pages["describe_images"] = [
+        {
+            "Images": [
+                {**image, "ImageId": "ami-live", "SourceInstanceId": LIVE},
+                {**image, "ImageId": "ami-gone", "SourceInstanceId": GONE},
+            ]
+        }
+    ]
+    template = {"LaunchTemplateId": "lt-1", "LaunchTemplateName": "base", "Tags": marker}
+    aws.pages["describe_launch_templates"] = [{"LaunchTemplates": [template]}]
+
+    _, rows = run()
+
+    assert rows == {
+        LIVE: ["web", "created by remote"],
+        "snap-1": ["-", "created by remote"],
+        "ami-live": ["web", "created by remote, image of it"],
+        "ami-gone": [GONE, "created by remote, instance gone"],
+        "lt-1": ["-", "created by remote"],
+    }
+
+
 def test_markup_in_names_is_printed_literally(aws, live_instance):
     live_instance["Tags"] = tags(Name="[/red]web")
 
