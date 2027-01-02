@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-01
+
+### Added
+- **Resource listing**: `remote resources` lists everything in the current region that remote may have created, or that relates to an existing instance, including leftovers whose instance is gone
+
+### Changed
+- Instances, snapshots, AMIs and launch templates created by remote are now tagged `ManagedBy=remotepy`, as security groups already were, so `remote resources` can identify them. AMIs and their snapshots also get a `Name` tag, so `ami create` now needs the `ec2:CreateTags` permission
+
+### Fixed
+- Schedule listing and deletion now read every page of results, not just the first
+- README: corrected commands that don't exist, the minimum Python version and the IAM policy, and documented schedules and Session Manager connections
+
 ## [1.6.0] - 2026-04-12
 
 ### Added
