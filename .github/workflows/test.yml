@@ -7,24 +7,33 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Stop `uv run` installing anything outside the firewalled step
+      UV_NO_SYNC: "1"
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     
     - name: Install uv
-      uses: astral-sh/setup-uv@v3
+      uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
       with:
-        enable-cache: true
+        # Packages restored from a cache would never pass through Socket Firewall
+        enable-cache: false
     
     - name: Set up Python ${{ matrix.python-version }}
       run: uv python install ${{ matrix.python-version }}
     
+    - name: Install Socket Firewall
+      uses: SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
+      with:
+        mode: firewall-free
+
     - name: Install dependencies
-      run: uv sync --dev
+      run: sfw uv sync --dev --locked
     
     - name: Run ruff linting
       run: |
