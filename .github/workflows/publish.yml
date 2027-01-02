@@ -15,27 +15,37 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      # Stop `uv run` installing anything outside the firewalled step
+      UV_NO_SYNC: "1"
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
     
     - name: Install uv
-      uses: astral-sh/setup-uv@v3
+      uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
       with:
-        enable-cache: true
+        # Packages restored from a cache would never pass through Socket Firewall
+        enable-cache: false
     
     - name: Set up Python
       run: uv python install 3.12
     
+    - name: Install Socket Firewall
+      uses: SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f # v1.3.2
+      with:
+        mode: firewall-free
+
     - name: Install dependencies
-      run: uv sync --dev
+      run: sfw uv sync --dev --locked
     
     - name: Run tests
       run: uv run pytest
     
     - name: Build package
-      run: uv build
+      run: sfw uv build
     
+    # Not run through sfw, which would intercept the traffic carrying the PyPI token
     - name: Publish to PyPI
       if: ${{ inputs.pypi }}
       env:
@@ -44,7 +54,7 @@ jobs:
     
     - name: Create GitHub Release
       if: ${{ inputs.github_release }}
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
       with:
         files: dist/*
         generate_release_notes: true
