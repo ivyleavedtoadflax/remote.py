@@ -2,7 +2,7 @@ import datetime
 
 import pytest
 from botocore.exceptions import ClientError, NoCredentialsError
-from click.exceptions import Exit
+from typer import Exit
 
 from remote.exceptions import (
     AWSServiceError,
@@ -1601,7 +1601,7 @@ class TestHandleCliErrorsAdditionalCases:
 
     def test_decorator_reraises_exit_exceptions(self):
         """Test that typer.Exit is re-raised, not caught."""
-        from click.exceptions import Exit
+        from typer import Exit
 
         @handle_cli_errors
         def raise_exit():

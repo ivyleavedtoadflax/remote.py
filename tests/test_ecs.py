@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 import pytest
 from botocore.exceptions import ClientError, NoCredentialsError
-from click.exceptions import Exit
+from typer import Exit
 from typer.testing import CliRunner
 
 from remote.ecs import (

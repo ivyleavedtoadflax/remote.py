@@ -2591,8 +2591,8 @@ class TestExecCommand:
             "InstanceStatuses": [{"InstanceState": {"Name": "running"}}]
         }
 
-        mock_config.get_value.side_effect = (
-            lambda k: "/home/user/.ssh/config-key.pem" if k == "ssh_key_path" else None
+        mock_config.get_value.side_effect = lambda k: (
+            "/home/user/.ssh/config-key.pem" if k == "ssh_key_path" else None
         )
 
         mock_result = mocker.MagicMock()
@@ -3428,8 +3428,8 @@ class TestGetSshConfig:
         reset_ssh_config_cache()
 
         mock_config = mocker.patch("remote.instance.config_manager")
-        mock_config.get_value.side_effect = (
-            lambda k: "ec2-user" if k == "ssh_user" else "/path/to/key.pem"
+        mock_config.get_value.side_effect = lambda k: (
+            "ec2-user" if k == "ssh_user" else "/path/to/key.pem"
         )
 
         result = get_ssh_config()
@@ -4693,22 +4693,22 @@ class TestResolveTransferPaths:
 
     def test_should_reject_two_remote_paths(self):
         """Should exit with error when both paths are remote."""
-        import click
         import pytest
+        import typer
 
         from remote.instance import _resolve_transfer_paths
 
-        with pytest.raises(click.exceptions.Exit):
+        with pytest.raises(typer.Exit):
             _resolve_transfer_paths("instance1:/path1/", "instance2:/path2/")
 
     def test_should_reject_two_local_paths(self):
         """Should exit with error when both paths are local."""
-        import click
         import pytest
+        import typer
 
         from remote.instance import _resolve_transfer_paths
 
-        with pytest.raises(click.exceptions.Exit):
+        with pytest.raises(typer.Exit):
             _resolve_transfer_paths("./local1/", "./local2/")
 
 
