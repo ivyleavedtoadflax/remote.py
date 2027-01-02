@@ -133,12 +133,11 @@ test: Add edge cases for pagination handling
 
 ```python
 # Good
-def get_instance_by_name(name: str) -> dict[str, Any] | None:
-    ...
+def get_instance_by_name(name: str) -> dict[str, Any] | None: ...
+
 
 # Avoid
-def get_instance_by_name(name):
-    ...
+def get_instance_by_name(name): ...
 ```
 
 ### Error Handling
@@ -189,6 +188,7 @@ We use [Hypothesis](https://hypothesis.readthedocs.io/) for property-based testi
 
 ```python
 from hypothesis import given, strategies as st
+
 
 @given(st.text())
 def test_handles_arbitrary_input(text):
