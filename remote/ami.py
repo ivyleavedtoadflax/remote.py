@@ -22,6 +22,7 @@ from remote.utils import (
     print_success,
     print_warning,
     styled_column,
+    tag_specification,
 )
 from remote.validation import validate_aws_response_structure, validate_instance_type
 
@@ -72,6 +73,10 @@ def create(
             Name=ami_name,
             Description=ami_description,
             NoReboot=True,
+            TagSpecifications=[
+                tag_specification("image", ami_name),
+                tag_specification("snapshot", ami_name),
+            ],
         )
         validate_aws_response_structure(ami, ["ImageId"], "create_image")
     print_success(f"AMI {ami['ImageId']} created")
@@ -346,12 +351,7 @@ def create_template(
                 "InstanceType": instance_type,  # type: ignore[typeddict-item]
                 "KeyName": key_name,
             },
-            TagSpecifications=[
-                {
-                    "ResourceType": "launch-template",
-                    "Tags": [{"Key": "Name", "Value": name}],
-                }
-            ],
+            TagSpecifications=[tag_specification("launch-template", name)],
         )
 
     template_id = response["LaunchTemplate"]["LaunchTemplateId"]

@@ -57,7 +57,10 @@ def test_create_snapshot(mocker):
         TagSpecifications=[
             {
                 "ResourceType": "snapshot",
-                "Tags": [{"Key": "Name", "Value": "test-snapshot"}],
+                "Tags": [
+                    {"Key": "Name", "Value": "test-snapshot"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
             }
         ],
     )
@@ -83,7 +86,10 @@ def test_create_snapshot_minimal_params(mocker):
         TagSpecifications=[
             {
                 "ResourceType": "snapshot",
-                "Tags": [{"Key": "Name", "Value": "minimal-snapshot"}],
+                "Tags": [
+                    {"Key": "Name", "Value": "minimal-snapshot"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
             }
         ],
     )
@@ -344,7 +350,13 @@ def test_create_snapshot_from_instance_single_volume(mocker):
         VolumeId="vol-111",
         Description="",
         TagSpecifications=[
-            {"ResourceType": "snapshot", "Tags": [{"Key": "Name", "Value": "my-snapshot"}]}
+            {
+                "ResourceType": "snapshot",
+                "Tags": [
+                    {"Key": "Name", "Value": "my-snapshot"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
+            }
         ],
     )
     assert "snap-new1" in result.stdout
@@ -441,7 +453,13 @@ def test_create_snapshot_from_instance_with_device_filter(mocker):
         VolumeId="vol-222",
         Description="",
         TagSpecifications=[
-            {"ResourceType": "snapshot", "Tags": [{"Key": "Name", "Value": "data-snapshot"}]}
+            {
+                "ResourceType": "snapshot",
+                "Tags": [
+                    {"Key": "Name", "Value": "data-snapshot"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
+            }
         ],
     )
     assert "snap-data" in result.stdout
@@ -628,7 +646,13 @@ def test_create_snapshot_from_instance_with_description(mocker):
         VolumeId="vol-111",
         Description="Baseline snapshot",
         TagSpecifications=[
-            {"ResourceType": "snapshot", "Tags": [{"Key": "Name", "Value": "my-snap"}]}
+            {
+                "ResourceType": "snapshot",
+                "Tags": [
+                    {"Key": "Name", "Value": "my-snap"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
+            }
         ],
     )
 
