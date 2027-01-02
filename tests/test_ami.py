@@ -81,6 +81,16 @@ def test_create_ami_with_instance_name(mocker):
         Name="test-ami",
         Description="Test AMI description",
         NoReboot=True,
+        TagSpecifications=[
+            {
+                "ResourceType": resource_type,
+                "Tags": [
+                    {"Key": "Name", "Value": "test-ami"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
+            }
+            for resource_type in ("image", "snapshot")
+        ],
     )
     assert "AMI ami-0123456789abcdef0 created" in result.stdout
 
@@ -118,6 +128,16 @@ def test_create_ami_minimal_params(mocker):
         Name="ami-default-instance",  # Default name based on instance name
         Description="",  # Empty string as default
         NoReboot=True,
+        TagSpecifications=[
+            {
+                "ResourceType": resource_type,
+                "Tags": [
+                    {"Key": "Name", "Value": "ami-default-instance"},
+                    {"Key": "ManagedBy", "Value": "remotepy"},
+                ],
+            }
+            for resource_type in ("image", "snapshot")
+        ],
     )
 
 
@@ -547,7 +567,10 @@ class TestCreateTemplateCommand:
             TagSpecifications=[
                 {
                     "ResourceType": "launch-template",
-                    "Tags": [{"Key": "Name", "Value": "my-template"}],
+                    "Tags": [
+                        {"Key": "Name", "Value": "my-template"},
+                        {"Key": "ManagedBy", "Value": "remotepy"},
+                    ],
                 }
             ],
         )

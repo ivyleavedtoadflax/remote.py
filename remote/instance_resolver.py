@@ -33,6 +33,7 @@ from remote.utils import (
     handle_aws_errors,
     print_error,
     print_warning,
+    tag_specification,
 )
 from remote.validation import (
     safe_get_array_item,
@@ -230,14 +231,8 @@ def launch_instance_from_template(
             LaunchTemplate={"LaunchTemplateId": launch_template_id, "Version": version},
             MaxCount=1,
             MinCount=1,
-            TagSpecifications=[
-                {
-                    "ResourceType": "instance",
-                    "Tags": [
-                        {"Key": "Name", "Value": name},
-                    ],
-                },
-            ],
+            # Volumes are left untagged: a tag here could replace ones set in the template
+            TagSpecifications=[tag_specification("instance", name)],
         )
 
     # Safely access the launched instance ID

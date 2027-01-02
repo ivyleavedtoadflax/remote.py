@@ -8,6 +8,7 @@ from remote.config import app as config_app
 from remote.ecs import app as ecs_app
 from remote.instance import app as instance_app
 from remote.logo import print_logo
+from remote.resources import resources
 from remote.schedule import app as schedule_app
 from remote.sg import app as sg_app
 from remote.snapshot import app as snapshot_app
@@ -48,6 +49,8 @@ def version() -> None:
     """Show version"""
     typer.echo(importlib.metadata.version("remotepy"))
 
+
+app.command()(resources)
 
 # Register service subcommands
 app.add_typer(instance_app, name="instance", help="Manage EC2 instances")

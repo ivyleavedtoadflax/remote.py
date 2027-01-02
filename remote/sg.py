@@ -25,6 +25,7 @@ from remote.utils import (
     print_success,
     print_warning,
     styled_column,
+    tag_specification,
 )
 from remote.validation import sanitize_input, validate_port
 
@@ -443,15 +444,7 @@ def create_instance_security_group(instance_name: str, vpc_id: str) -> str:
             GroupName=sg_name,
             Description=f"Managed by remotepy for instance {instance_name}",
             VpcId=vpc_id,
-            TagSpecifications=[
-                {
-                    "ResourceType": "security-group",
-                    "Tags": [
-                        {"Key": "Name", "Value": sg_name},
-                        {"Key": "ManagedBy", "Value": "remotepy"},
-                    ],
-                }
-            ],
+            TagSpecifications=[tag_specification("security-group", sg_name)],
         )
 
     return response["GroupId"]
